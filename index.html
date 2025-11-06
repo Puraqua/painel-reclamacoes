@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Análise de Reclamações</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617; /* bg-slate-950 */
+            color: #e2e8f0; /* text-slate-200 */
+        }
+        .chart-container {
+            position: relative;
+            height: 45vh;
+            width: 100%;
+        }
+        .table-container::-webkit-scrollbar { width: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #0f172a; }
+        .table-container::-webkit-scrollbar-thumb { background-color: #334155; border-radius: 20px; }
+        .custom-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="dashboard-section">
+        <div class="flex">
+            <aside class="w-1/4 bg-slate-900 min-h-screen p-6 space-y-8 sticky top-0">
+                <div class="flex items-center gap-3">
+                    <svg class="h-8 w-8 text-sky-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.572L16.5 21.75l-.398-1.178a3.375 3.375 0 00-2.456-2.456L12.5 18l1.178-.398a3.375 3.375 0 002.456-2.456L16.5 14.25l.398 1.178a3.375 3.375 0 002.456 2.456L20.5 18l-1.178.398a3.375 3.375 0 00-2.456 2.456z" /></svg>
+                    <h1 class="text-2xl font-bold text-white">Painel de Controlo</h1>
+                </div>
+                
+                <div class="space-y-4">
+                    <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Métricas Principais</h2>
+                    <div class="bg-slate-800 p-4 rounded-lg"><h3 class="text-sm font-medium text-slate-400">Total de Reclamações</h3><p id="kpi-total" class="text-3xl font-extrabold mt-1 text-white">...</p></div>
+                    <div class="bg-slate-800 p-4 rounded-lg"><h3 class="text-sm font-medium text-slate-400">Tempo Médio Resolução</h3><p id="kpi-avg-time" class="text-3xl font-extrabold mt-1 text-white">...</p></div>
+                    <div class="bg-slate-800 p-4 rounded-lg"><h3 class="text-sm font-medium text-slate-400">Reclamações Pendentes</h3><p id="kpi-open" class="text-3xl font-extrabold mt-1 text-white">...</p></div>
+                </div>
+                
+                <div class="space-y-4">
+                    <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Filtros</h2>
+                    <div>
+                        <label for="product-filter" class="text-sm font-medium text-slate-300">Produto</label>
+                        <select id="product-filter" class="custom-select mt-1 block w-full bg-slate-800 border-slate-700 rounded-md shadow-sm focus:border-sky-500 focus:ring-sky-500 text-white"></select>
+                    </div>
+                    <div>
+                        <label for="problem-filter" class="text-sm font-medium text-slate-300">Problema</label>
+                        <select id="problem-filter" class="custom-select mt-1 block w-full bg-slate-800 border-slate-700 rounded-md shadow-sm focus:border-sky-500 focus:ring-sky-500 text-white"></select>
+                    </div>
+                    <div>
+                        <label for="responsible-filter" class="text-sm font-medium text-slate-300">Responsável</label>
+                        <select id="responsible-filter" class="custom-select mt-1 block w-full bg-slate-800 border-slate-700 rounded-md shadow-sm focus:border-sky-500 focus:ring-sky-500 text-white"></select>
+                    </div>
+                </div>
+                 <button id="reset-button" class="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Recarregar Página</button>
+            </aside>
+
+            <main class="w-3/4 p-8">
+                <div id="message-box" class="hidden mb-4 p-4 rounded-lg bg-red-900 text-red-200">
+                    Carregando dados...
+                </div>
+
+                <div id="filter-bar" class="mb-6 bg-slate-800 p-4 rounded-lg flex justify-between items-center border border-slate-700">
+                    <div id="active-filters-container" class="flex flex-wrap gap-2 items-center">
+                        <span class="text-slate-400 font-medium">Filtros Ativos:</span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                    <div class="bg-slate-900 p-6 rounded-lg border border-slate-800"><div class="flex justify-between items-center"><h3 class="text-xl font-bold mb-4 text-white">Evolução das Reclamações</h3><button id="time-drill-btn" class="hidden text-sm font-semibold text-sky-400 hover:text-sky-300">← Voltar para Anos</button></div><div class="chart-container"><canvas id="time-chart"></canvas></div></div>
+                    <div class="bg-slate-900 p-6 rounded-lg border border-slate-800"><h3 class="text-xl font-bold mb-4 text-white">Reclamações por Status</h3><div class="chart-container"><canvas id="status-chart"></canvas></div></div>
+                    <div class="bg-slate-900 p-6 rounded-lg border border-slate-800"><h3 class="text-xl font-bold mb-4 text-white">Top 5 Problemas</h3><div class="chart-container"><canvas id="problem-chart"></canvas></div></div>
+                    <div class="bg-slate-900 p-6 rounded-lg border border-slate-800"><h3 class="text-xl font-bold mb-4 text-white">Reclamações por Produto</h3><div class="chart-container"><canvas id="product-chart"></canvas></div></div>
+                </div>
+
+                <div class="mt-8 bg-slate-900 p-6 rounded-lg border border-slate-800">
+                       <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold text-white">Todos os Registos</h3>
+                            <input type="text" id="table-search" placeholder="Pesquisar..." class="w-1/3 bg-slate-800 text-slate-200 rounded-md p-2 border border-slate-700 focus:ring-sky-500 focus:border-sky-500">
+                       </div>
+                       <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-800"><tr id="table-header"></tr></thead>
+                                <tbody id="table-body" class="divide-y divide-slate-800"></tbody>
+                            </table>
+                       </div>
+                       <div id="pagination-controls" class="mt-4 flex justify-between items-center text-sm text-slate-400"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+    // --- STATE MANAGEMENT ---
+    let fullData = [];
+    let chartInstances = {};
+    const state = {
+        activeFilters: {
+            product: null,
+            problem: null,
+            responsible: null,
+            year: null,
+            month: null,
+        },
+        timeView: 'yearly',
+        table: {
+            currentPage: 1,
+            rowsPerPage: 10,
+            sortColumn: null,
+            sortDirection: 'asc',
+        },
+    };
+    
+    // --- DOM ELEMENTS ---
+    const DOM = {
+        dashboardSection: document.getElementById('dashboard-section'),
+        resetButton: document.getElementById('reset-button'),
+        messageBox: document.getElementById('message-box'),
+        productFilter: document.getElementById('product-filter'),
+        problemFilter: document.getElementById('problem-filter'),
+        responsibleFilter: document.getElementById('responsible-filter'),
+        filterBar: document.getElementById('filter-bar'),
+        activeFiltersContainer: document.getElementById('active-filters-container'),
+        timeDrillBtn: document.getElementById('time-drill-btn'),
+        tableSearch: document.getElementById('table-search'),
+        tableHeader: document.getElementById('table-header'),
+        tableBody: document.getElementById('table-body'),
+        paginationControls: document.getElementById('pagination-controls'),
+    };
+
+    // --- INITIALIZATION ---
+    function initialize() {
+        DOM.resetButton.addEventListener('click', () => location.reload());
+        DOM.productFilter.addEventListener('change', (e) => applyFilter('product', e.target.value));
+        DOM.problemFilter.addEventListener('change', (e) => applyFilter('problem', e.target.value));
+        DOM.responsibleFilter.addEventListener('change', (e) => applyFilter('responsible', e.target.value));
+        
+        DOM.timeDrillBtn.addEventListener('click', () => {
+            state.timeView = 'yearly';
+            state.activeFilters.year = null;
+            state.activeFilters.month = null;
+            renderAll();
+        });
+        
+        DOM.tableSearch.addEventListener('input', () => {
+            state.table.currentPage = 1;
+            renderTable();
+        });
+        
+        // Carregar dados ao iniciar
+        loadDataAndInitialize();
+    }
+
+    // ========================================================================
+    // SEÇÃO DE PROCESSAMENTO DE DADOS
+    // ========================================================================
+
+    function showMessage(message, isError = true) {
+        const element = DOM.messageBox;
+        element.textContent = message;
+        if (isError) {
+            element.className = 'mb-4 p-4 rounded-lg bg-red-900 text-red-200';
+        } else {
+            element.className = 'mb-4 p-4 rounded-lg bg-yellow-900 text-yellow-200';
+        }
+        element.classList.remove('hidden');
+    }
+
+    function parseDate(dateString) {
+        if (!dateString || dateString instanceof Date) {
+            return dateString;
+        }
+        const cleanString = String(dateString).split(',')[0].trim();
+        if (cleanString.includes('/') && cleanString.length >= 8) {
+            const parts = cleanString.split('/');
+            if (parts.length === 3) {
+                const day = parseInt(parts[0], 10);
+                const month = parseInt(parts[1], 10) - 1;
+                let year = parseInt(parts[2], 10);
+                if (year < 100) { year += 2000; }
+                if (day > 0 && day <= 31 && month >= 0 && month <= 11 && year > 1900) {
+                     return new Date(year, month, day);
+                }
+            }
+        }
+        const date = new Date(cleanString);
+        if (date instanceof Date && !isNaN(date.getTime())) {
+            return date;
+        }
+        return null;
+    }
+
+    function processData(workbook) {
+        const worksheet = workbook.Sheets["Dados_Tratados"] || workbook.Sheets[workbook.SheetNames[0]];
+        if (!worksheet) {
+             throw new Error('Aba "Dados_Tratados" não encontrada.');
+        }
+        
+        const raw_data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        if (!raw_data || raw_data.length < 2) {
+            throw new Error("A planilha está vazia.");
+        }
+
+        const totalRawRows = raw_data.length - 1;
+        let rejectedRowsCount = 0;
+
+        fullData = raw_data
+            .slice(1)
+            .map(row => {
+                const date = parseDate(row[2]);
+                return {
+                    id: row[0],
+                    clientName: row[1],
+                    date: date,
+                    product: row[3],
+                    problem: row[4],
+                    responsible: row[5],
+                    status: row[6],
+                    resolutionTime: row[7] === 'N/A' || row[7] === undefined || row[7] === '' ? NaN : parseInt(row[7], 10),
+                    year: date instanceof Date && !isNaN(date) ? date.getFullYear() : null,
+                    month: date instanceof Date && !isNaN(date) ? date.getMonth() : null
+                };
+            })
+            .filter(d => {
+                const isValid = d.id != null && d.id !== '' && d.date instanceof Date && !isNaN(d.date.getTime());
+                if (!isValid) {
+                    rejectedRowsCount++;
+                }
+                return isValid;
+            });
+
+        if (fullData.length === 0) {
+             throw new Error('Nenhum dado válido foi encontrado.');
+        }
+
+        if (rejectedRowsCount > 0) {
+            showMessage(`Aviso: ${rejectedRowsCount} de ${totalRawRows} linhas foram ignoradas (verifique ID ou Data).`, false);
+        } else {
+             DOM.messageBox.classList.add('hidden');
+        }
+
+        populateFilters();
+        renderAll();
+    }
+    
+    async function loadDataAndInitialize() {
+        // *** ESTA É A ÚNICA LINHA QUE MUDAMOS ***
+        const dataFile = 'Dashboard de Reclamações de Clientes (1).xlsx';
+        // ****************************************
+
+        try {
+            showMessage("Carregando dados...", false);
+            const response = await fetch(dataFile);
+            if (!response.ok) {
+                throw new Error(`Não foi possível encontrar o arquivo ${dataFile}. Status: ${response.statusText}`);
+            }
+            
+            const arrayBuffer = await response.arrayBuffer();
+            const workbook = XLSX.read(arrayBuffer, { type: 'buffer' });
+            
+            processData(workbook);
+
+        } catch (err) {
+            console.error("Erro ao carregar dados:", err);
+            showMessage(`Erro fatal: ${err.message}. Verifique se o nome do arquivo no GitHub está *exatamente* igual ao do código.`, true);
+            document.getElementById('kpi-total').textContent = 'Erro';
+            document.getElementById('kpi-avg-time').textContent = 'Erro';
+            document.getElementById('kpi-open').textContent = 'Erro';
+        }
+    }
+
+    // ========================================================================
+    // FIM DA SEÇÃO DE PROCESSAMENTO
+    // ========================================================================
+
+    // --- FILTERING LOGIC ---
+    function populateFilters() {
+        const createOptions = (key) => [...new Set(fullData.map(item => item[key]).filter(Boolean))].sort();
+        
+        ['product', 'problem', 'responsible'].forEach(key => {
+            const select = DOM[`${key}Filter`];
+            select.innerHTML = `<option value="">Todos</option>`;
+            createOptions(key).forEach(option => select.innerHTML += `<option value="${option}">${option}</option>`);
+        });
+    }
+
+    function applyFilter(key, value) {
+        state.activeFilters[key] = value === "" ? null : value;
+        renderAll();
+    }
+
+    function getFilteredData() {
+        return fullData.filter(item => {
+            return Object.keys(state.activeFilters).every(key => {
+                return state.activeFilters[key] === null || String(item[key]) === String(state.activeFilters[key]);
+            });
+        });
+    }
+
+    // --- RENDERING ---
+    function renderAll() {
+        const data = getFilteredData();
+        updateKPIs(data);
+        renderCharts(data);
+        renderActiveFilters();
+        state.table.currentPage = 1;
+        renderTable();
+    }
+
+    function updateKPIs(data) {
+        const openComplaints = data.filter(d => d.status && d.status.toLowerCase() !== 'resolvido').length;
+        const validTimes = data.map(d => d.resolutionTime).filter(t => !isNaN(t));
+        const avgResolutionTime = validTimes.length > 0 ? (validTimes.reduce((a, b) => a + b, 0) / validTimes.length).toFixed(1) : '0';
+        
+        document.getElementById('kpi-total').textContent = data.length;
+        document.getElementById('kpi-open').textContent = openComplaints;
+        document.getElementById('kpi-avg-time').textContent = `${avgResolutionTime} dias`;
+    }
+
+    function renderCharts(data) {
+        renderTimeChart(data);
+        renderStatusChart(data);
+        renderProblemChart(data);
+        renderProductChart(data);
+    }
+    
+    function renderActiveFilters() {
+        DOM.activeFiltersContainer.innerHTML = `<span class="text-slate-400 font-medium">Filtros Ativos:</span>`;
+        Object.entries(state.activeFilters).forEach(([key, value]) => {
+            if (value !== null) {
+                const filterTag = document.createElement('span');
+                filterTag.className = 'bg-sky-500/20 text-sky-300 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-2';
+                const keyText = key === 'responsible' ? 'Resp.' : key;
+                filterTag.innerHTML = `<span>${keyText.charAt(0).toUpperCase() + keyText.slice(1)}: ${value}</span><button data-key="${key}" class="font-bold">&times;</button>`;
+                DOM.activeFiltersContainer.appendChild(filterTag);
+            }
+        });
+        
+        DOM.activeFiltersContainer.querySelectorAll('button').forEach(btn => {
+            btn.onclick = () => {
+                const key = btn.dataset.key;
+                state.activeFilters[key] = null;
+                if (key === 'year') state.timeView = 'yearly';
+                if (DOM[`${key}Filter`]) DOM[`${key}Filter`].value = "";
+                renderAll();
+            };
+        });
+    }
+    
+    // --- SPECIFIC CHART RENDERERS ---
+    const countBy = (data, key) => data.reduce((acc, curr) => { if(curr[key]) { acc[curr[key]] = (acc[curr[key]] || 0) + 1; } return acc; }, {});
+    const chartColors = ['#38bdf8', '#34d399', '#fb923c', '#f472b6', '#a78bfa', '#facc15', '#94a3b8'];
+
+    function renderTimeChart(data) {
+        let labels, values;
+        const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+        if (state.timeView === 'yearly') {
+            const yearlyData = countBy(data, 'year');
+            labels = Object.keys(yearlyData).sort();
+            values = labels.map(year => yearlyData[year]);
+            DOM.timeDrillBtn.classList.add('hidden');
+        } else { // monthly
+            const monthlyData = countBy(data.filter(d => d.year === state.activeFilters.year), 'month');
+            labels = monthNames;
+            values = monthNames.map((_, i) => monthlyData[i] || 0);
+            DOM.timeDrillBtn.classList.remove('hidden');
+        }
+        
+        _renderChart('time-chart', 'bar', labels, values, (e, elements) => {
+            if (state.timeView === 'yearly' && elements.length > 0) {
+                state.activeFilters.year = parseInt(labels[elements[0].index]);
+                state.timeView = 'monthly';
+                renderAll();
+            }
+        });
+    }
+    
+    function renderStatusChart(data) {
+        const statusData = countBy(data, 'status');
+        _renderChart('status-chart', 'doughnut', Object.keys(statusData), Object.values(statusData));
+    }
+
+    function renderProblemChart(data) {
+        const problemData = countBy(data, 'problem');
+        const sortedProblems = Object.entries(problemData).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const labels = sortedProblems.map(p => p[0]);
+        const values = sortedProblems.map(p => p[1]);
+        _renderChart('problem-chart', 'bar', labels, values, (e, elements) => {
+            if (elements.length > 0) applyFilter('problem', labels[elements[0].index]);
+        }, true); // isHorizontal = true
+    }
+
+    function renderProductChart(data) {
+        const productData = countBy(data, 'product');
+        const labels = Object.keys(productData);
+        const values = Object.values(productData);
+        _renderChart('product-chart', 'pie', labels, values, (e, elements) => {
+            if (elements.length > 0) applyFilter('product', labels[elements[0].index]);
+        });
+    }
+
+    function _renderChart(canvasId, type, labels, values, onClickHandler, isHorizontal = false) {
+        if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+        chartInstances[canvasId] = new Chart(document.getElementById(canvasId), {
+            type: type,
+            data: { labels, datasets: [{ data: values, backgroundColor: (type === 'bar' || type ==='line') ? '#0ea5e9' : chartColors, borderColor: '#020617', borderWidth: 2, borderRadius: 4 }] },
+            options: {
+                indexAxis: isHorizontal ? 'y' : 'x',
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: type !== 'bar', labels: { color: '#94a3b8' } } },
+                scales: (type === 'bar') ? {
+                    y: { beginAtZero: true, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                    x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                } : {},
+                onClick: onClickHandler,
+            }
+        });
+    }
+    
+    // --- TABLE LOGIC ---
+    function renderTable() {
+        let filteredData = getFilteredData();
+        const searchTerm = DOM.tableSearch.value.toLowerCase();
+        if (searchTerm) {
+            filteredData = filteredData.filter(row => Object.values(row).some(val => String(val).toLowerCase().includes(searchTerm)));
+        }
+
+        if (state.table.sortColumn) {
+            filteredData.sort((a, b) => {
+                const valA = a[state.table.sortColumn]; const valB = b[state.table.sortColumn];
+                if (valA < valB) return state.table.sortDirection === 'asc' ? -1 : 1;
+                if (valA > valB) return state.table.sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+        
+        const totalRows = filteredData.length;
+        const totalPages = Math.ceil(totalRows / state.table.rowsPerPage);
+        state.table.currentPage = Math.min(state.table.currentPage, totalPages) || 1;
+        const start = (state.table.currentPage - 1) * state.table.rowsPerPage;
+        const end = start + state.table.rowsPerPage;
+        const paginatedData = filteredData.slice(start, end);
+        
+        const headers = ["ID", "Cliente", "Data", "Produto", "Problema", "Responsável", "Status", "T. Solução"];
+        const headerKeys = ["id", "clientName", "date", "product", "problem", "responsible", "status", "resolutionTime"];
+        DOM.tableHeader.innerHTML = headerKeys.map((key, i) => `<th class="p-3 cursor-pointer" data-key="${key}">${headers[i]} ${state.table.sortColumn === key ? (state.table.sortDirection === 'asc' ? '▲' : '▼') : ''}</th>`).join('');
+        
+        DOM.tableBody.innerHTML = paginatedData.map(row => `<tr class="hover:bg-slate-800">${headerKeys.map(key => `<td class="p-3">${formatCell(row[key])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}" class="p-4 text-center text-slate-500">Nenhum dado encontrado.</td></tr>`;
+        
+        DOM.tableHeader.querySelectorAll('th').forEach(th => {
+            th.addEventListener('click', () => {
+                const key = th.dataset.key;
+                if (state.table.sortColumn === key) {
+                    state.table.sortDirection = state.table.sortDirection === 'asc' ? 'desc' : 'asc';
+                } else {
+                    state.table.sortColumn = key; state.table.sortDirection = 'asc';
+                }
+                renderTable();
+            });
+        });
+        
+        DOM.paginationControls.innerHTML = `<span>Mostrando ${Math.min(start + 1, totalRows)} a ${Math.min(end, totalRows)} de ${totalRows}</span><div class="flex gap-2">${Array.from({length: totalPages}, (_, i) => i + 1).map(page =>`<button class="${page === state.table.currentPage ? 'bg-sky-500 text-white' : 'bg-slate-700'} w-8 h-8 rounded" data-page="${page}">${page}</button>`).join('')}</div>`;
+        
+        DOM.paginationControls.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.table.currentPage = parseInt(btn.dataset.page);
+                renderTable();
+            });
+        });
+    }
+    
+    function formatCell(cell) {
+        if (cell instanceof Date) return cell.toLocaleDateString('pt-BR');
+        if (cell === null || cell === undefined || (typeof cell === 'number' && isNaN(cell))) return '';
+        return cell;
+    }
+
+    // --- START ---
+    initialize();
+    </script>
+</body>
+</html>
